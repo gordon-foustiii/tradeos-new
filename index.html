@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time Is Money</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #1c2330;
+    --border: #2d3646;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --green: #3fb950;
+    --green-dim: #238636;
+    --gold: #e3b341;
+    --red: #f85149;
+    --easy: #3fb950;
+    --medium: #e3b341;
+    --hard: #f85149;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px 64px;
+  }
+  .app { width: 100%; max-width: 520px; }
+
+  header { text-align: center; margin-bottom: 20px; }
+  header h1 { font-size: 1.5rem; letter-spacing: 0.5px; }
+  header h1 .money { color: var(--green); }
+  header .date { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+  /* Difficulty tabs */
+  .difficulties { display: flex; gap: 8px; margin-bottom: 16px; }
+  .diff-btn {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    padding: 10px 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+  .diff-btn small { display: block; font-weight: 400; font-size: 0.7rem; margin-top: 2px; }
+  .diff-btn.active[data-mode="easy"]   { border-color: var(--easy);   color: var(--easy);   background: rgba(63,185,80,0.08); }
+  .diff-btn.active[data-mode="medium"] { border-color: var(--medium); color: var(--medium); background: rgba(227,179,65,0.08); }
+  .diff-btn.active[data-mode="hard"]   { border-color: var(--hard);   color: var(--hard);   background: rgba(248,81,73,0.08); }
+
+  /* Rate display */
+  .rate-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 16px 20px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .rate-value {
+    font-size: 2.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--green);
+    line-height: 1.1;
+  }
+  .rate-label { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+  .rate-sub {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .rate-sub b { color: var(--text); font-weight: 600; }
+
+  .stats-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .stat {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat .label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat .value { font-size: 1.15rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* Mode-specific controls */
+  .mode-controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .mode-controls .hint { color: var(--muted); font-size: 0.8rem; flex: 1; min-width: 180px; }
+  button.action {
+    background: var(--green-dim);
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    padding: 10px 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.action.stop { background: #6e2b2b; }
+  input[type="time"] {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 0.9rem;
+    color-scheme: dark;
+  }
+
+  /* Add money */
+  .add-money {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .add-money input[type="number"], .add-money input[type="text"] {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 12px;
+    font-size: 1rem;
+  }
+  .add-money input[type="number"] { width: 40%; }
+  .add-money input[type="text"] { flex: 1; }
+  .add-money button {
+    background: var(--green-dim);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 700;
+    width: 52px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .add-money button:hover { background: var(--green); }
+
+  /* Entries */
+  .entries { list-style: none; }
+  .entries li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+  }
+  .entries .amount { color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .entries .meta { color: var(--muted); font-size: 0.78rem; }
+  .entries .note { margin: 0 10px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entries button.del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 2px 6px;
+  }
+  .entries button.del:hover { color: var(--red); }
+  .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 20px 0; }
+
+  .footer-actions { text-align: center; margin-top: 24px; }
+  .footer-actions button {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .footer-actions button:hover { color: var(--red); border-color: var(--red); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>⏱ Time Is <span class="money">Money</span></h1>
+    <div class="date" id="dateLabel"></div>
+  </header>
+
+  <div class="difficulties">
+    <button class="diff-btn" data-mode="easy">Easy<small>time working</small></button>
+    <button class="diff-btn" data-mode="medium">Medium<small>time awake</small></button>
+    <button class="diff-btn" data-mode="hard">Hard<small>24/7</small></button>
+  </div>
+
+  <div class="rate-panel">
+    <div class="rate-value" id="rateValue">$0.00</div>
+    <div class="rate-label" id="rateLabel">per hour</div>
+    <div class="rate-sub">
+      <span><b id="ratePerMin">$0.00</b>/min</span>
+      <span><b id="ratePerSec">$0.0000</b>/sec</span>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="label">Earned today</div>
+      <div class="value" id="totalEarned" style="color: var(--green)">$0.00</div>
+    </div>
+    <div class="stat">
+      <div class="label" id="clockLabel">Time on clock</div>
+      <div class="value" id="clockValue">0:00:00</div>
+    </div>
+  </div>
+
+  <div class="mode-controls" id="easyControls">
+    <div class="hint">Clock only runs while you're working. Punch in to start it.</div>
+    <button class="action" id="workToggle">▶ Punch in</button>
+  </div>
+
+  <div class="mode-controls" id="mediumControls" hidden>
+    <div class="hint">Clock runs from the moment you woke up.</div>
+    <label style="color:var(--muted); font-size:0.8rem;">Woke up at
+      <input type="time" id="wakeTime">
+    </label>
+  </div>
+
+  <div class="mode-controls" id="hardControls" hidden>
+    <div class="hint">No mercy. The clock has been running since midnight — every second of the day counts against you.</div>
+  </div>
+
+  <form class="add-money" id="addForm">
+    <input type="number" id="amountInput" placeholder="$ amount" step="0.01" min="0.01" required>
+    <input type="text" id="noteInput" placeholder="what for? (optional)" maxlength="60">
+    <button type="submit" title="Add earnings">+</button>
+  </form>
+
+  <ul class="entries" id="entriesList"></ul>
+  <div class="empty" id="emptyMsg">No earnings logged yet today. Get to work. 💸</div>
+
+  <div class="footer-actions">
+    <button id="resetBtn">Reset today</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "timeIsMoney";
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function freshState() {
+    return {
+      date: todayStr(),
+      mode: "easy",
+      entries: [],            // { amount, note, ts }
+      work: {                 // easy mode: accumulated work time
+        accumulatedMs: 0,     // ms banked from previous punch-in sessions
+        runningSince: null    // epoch ms if currently punched in
+      },
+      wakeTime: "07:00"       // medium mode: HH:MM today
+    };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return freshState();
+      const s = JSON.parse(raw);
+      if (s.date !== todayStr()) {
+        // New day: keep mode & wake time preferences, reset money and clock
+        const f = freshState();
+        f.mode = s.mode || "easy";
+        f.wakeTime = s.wakeTime || "07:00";
+        return f;
+      }
+      return s;
+    } catch (e) {
+      return freshState();
+    }
+  }
+
+  let state = load();
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ---- Elapsed time per difficulty (in ms) ----
+  function elapsedMs() {
+    const now = Date.now();
+    if (state.mode === "easy") {
+      let ms = state.work.accumulatedMs;
+      if (state.work.runningSince) ms += now - state.work.runningSince;
+      return ms;
+    }
+    if (state.mode === "medium") {
+      const [h, m] = state.wakeTime.split(":").map(Number);
+      const wake = new Date();
+      wake.setHours(h, m, 0, 0);
+      return Math.max(0, now - wake.getTime());
+    }
+    // hard: since midnight
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    return now - midnight.getTime();
+  }
+
+  function totalEarned() {
+    return state.entries.reduce((sum, e) => sum + e.amount, 0);
+  }
+
+  // ---- Formatting ----
+  const fmtMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  function fmtRate(v) {
+    if (!isFinite(v)) return "—";
+    if (v >= 1000) return "$" + v.toLocaleString("en-US", { maximumFractionDigits: 0 });
+    return fmtMoney.format(v);
+  }
+  function fmtDuration(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  // ---- DOM ----
+  const $ = (id) => document.getElementById(id);
+  const rateValue = $("rateValue"), ratePerMin = $("ratePerMin"), ratePerSec = $("ratePerSec");
+  const totalEl = $("totalEarned"), clockEl = $("clockValue"), clockLabel = $("clockLabel");
+  const workToggle = $("workToggle");
+
+  const modeColors = { easy: "var(--easy)", medium: "var(--medium)", hard: "var(--hard)" };
+  const clockLabels = { easy: "Time working", medium: "Time awake", hard: "Time today" };
+
+  function render() {
+    const ms = elapsedMs();
+    const hours = ms / 3600000;
+    const total = totalEarned();
+    const perHour = hours > 0 ? total / hours : 0;
+
+    rateValue.textContent = fmtRate(perHour);
+    rateValue.style.color = modeColors[state.mode];
+    ratePerMin.textContent = fmtRate(perHour / 60);
+    ratePerSec.textContent = perHour > 0 ? "$" + (perHour / 3600).toFixed(4) : "$0.0000";
+    totalEl.textContent = fmtMoney.format(total);
+    clockEl.textContent = fmtDuration(ms);
+    clockLabel.textContent = clockLabels[state.mode];
+  }
+
+  function renderStatic() {
+    // Date header
+    $("dateLabel").textContent = new Date().toLocaleDateString("en-US", {
+      weekday: "long", month: "long", day: "numeric", year: "numeric"
+    });
+
+    // Difficulty tabs
+    document.querySelectorAll(".diff-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+
+    // Mode control panels
+    $("easyControls").hidden = state.mode !== "easy";
+    $("mediumControls").hidden = state.mode !== "medium";
+    $("hardControls").hidden = state.mode !== "hard";
+
+    // Work toggle button
+    const running = !!state.work.runningSince;
+    workToggle.textContent = running ? "⏸ Punch out" : "▶ Punch in";
+    workToggle.classList.toggle("stop", running);
+
+    // Wake time input
+    $("wakeTime").value = state.wakeTime;
+
+    // Entries list
+    const list = $("entriesList");
+    list.innerHTML = "";
+    const sorted = [...state.entries].sort((a, b) => b.ts - a.ts);
+    sorted.forEach((entry) => {
+      const li = document.createElement("li");
+
+      const amt = document.createElement("span");
+      amt.className = "amount";
+      amt.textContent = "+" + fmtMoney.format(entry.amount);
+
+      const note = document.createElement("span");
+      note.className = "note";
+      note.textContent = entry.note || "";
+
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      meta.textContent = new Date(entry.ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "✕";
+      del.title = "Remove entry";
+      del.addEventListener("click", () => {
+        state.entries = state.entries.filter((e) => e !== entry && e.ts !== entry.ts);
+        save();
+        renderStatic();
+        render();
+      });
+
+      li.append(amt, note, meta, del);
+      list.appendChild(li);
+    });
+    $("emptyMsg").style.display = state.entries.length ? "none" : "block";
+
+    render();
+  }
+
+  // ---- Events ----
+  document.querySelectorAll(".diff-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      save();
+      renderStatic();
+    });
+  });
+
+  workToggle.addEventListener("click", () => {
+    if (state.work.runningSince) {
+      state.work.accumulatedMs += Date.now() - state.work.runningSince;
+      state.work.runningSince = null;
+    } else {
+      state.work.runningSince = Date.now();
+    }
+    save();
+    renderStatic();
+  });
+
+  $("wakeTime").addEventListener("change", (e) => {
+    if (e.target.value) {
+      state.wakeTime = e.target.value;
+      save();
+      render();
+    }
+  });
+
+  $("addForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const amount = parseFloat($("amountInput").value);
+    if (!isFinite(amount) || amount <= 0) return;
+    state.entries.push({
+      amount: Math.round(amount * 100) / 100,
+      note: $("noteInput").value.trim(),
+      ts: Date.now()
+    });
+    save();
+    $("amountInput").value = "";
+    $("noteInput").value = "";
+    $("amountInput").focus();
+    renderStatic();
+  });
+
+  $("resetBtn").addEventListener("click", () => {
+    if (!confirm("Wipe today's earnings and clock?")) return;
+    const f = freshState();
+    f.mode = state.mode;
+    f.wakeTime = state.wakeTime;
+    state = f;
+    save();
+    renderStatic();
+  });
+
+  // Roll over to a new day automatically if left open past midnight
+  setInterval(() => {
+    if (state.date !== todayStr()) {
+      state = load();
+      renderStatic();
+    }
+    render();
+  }, 1000);
+
+  renderStatic();
+})();
+</script>
+</body>
+</html>
